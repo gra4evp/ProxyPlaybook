@@ -1,0 +1,75 @@
+{
+  "_comment": "RU server (bare Xray, без 3x-ui) — клиентский inbound + каскадный outbound на NL. Подставь свои значения: NL_SERVER_IP, PHONE-CLIENT-UUID, BRIDGE-UUID, REALITY_SNI_RU, REALITY_SNI_NL, ключи и shortIds.",
+  "log": {
+    "loglevel": "warning",
+    "access": "/var/log/xray/access.log",
+    "error": "/var/log/xray/error.log"
+  },
+  "inbounds": [
+    {
+      "listen": "0.0.0.0",
+      "port": 443,
+      "protocol": "vless",
+      "tag": "in-443-tcp",
+      "settings": {
+        "clients": [{ "email": "client-ru", "id": "PHONE-CLIENT-UUID" }],
+        "decryption": "none"
+      },
+      "streamSettings": {
+        "network": "xhttp",
+        "security": "reality",
+        "realitySettings": {
+          "target": "REALITY_SNI_RU:443",
+          "serverNames": ["REALITY_SNI_RU"],
+          "privateKey": "<REALITY_PRIVATE_KEY_RU>",
+          "shortIds": ["SHORT_ID_RU"]
+        },
+        "xhttpSettings": { "host": "", "mode": "auto", "path": "/" }
+      }
+    }
+  ],
+  "outbounds": [
+    { "protocol": "freedom", "tag": "direct" },
+    { "protocol": "blackhole", "tag": "blocked" },
+    {
+      "protocol": "vless",
+      "tag": "outbound-to-nl",
+      "settings": {
+        "address": "NL_SERVER_IP",
+        "port": 443,
+        "id": "BRIDGE-UUID",
+        "encryption": "none"
+      },
+      "streamSettings": {
+        "network": "xhttp",
+        "security": "reality",
+        "realitySettings": {
+          "fingerprint": "chrome",
+          "publicKey": "<REALITY_PUBLIC_KEY_NL>",
+          "serverName": "REALITY_SNI_NL",
+          "shortId": "SHORT_ID_NL"
+        },
+        "xhttpSettings": { "mode": "auto", "path": "/" }
+      }
+    }
+  ],
+  "routing": {
+    "domainStrategy": "AsIs",
+    "rules": [
+      {
+        "type": "field",
+        "domain": [
+          "ext:geosite_RU.dat:ru-available-only-inside",
+          "regexp:.*\\.ru$",
+          "regexp:.*\\.su$",
+          "regexp:.*\\.xn--p1ai$"
+        ],
+        "outboundTag": "direct"
+      },
+      { "type": "field", "ip": ["ext:geoip_RU.dat:ru"], "outboundTag": "direct" },
+      { "type": "field", "network": "tcp,udp", "outboundTag": "outbound-to-nl" },
+      { "type": "field", "ip": ["geoip:private"], "outboundTag": "blocked" },
+      { "type": "field", "protocol": ["bittorrent"], "outboundTag": "blocked" }
+    ]
+  }
+}
