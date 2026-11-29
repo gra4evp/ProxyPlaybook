@@ -1,0 +1,41 @@
+{
+  "_comment": "NL server (bare Xray, без 3x-ui) — bridge inbound только для RU. Подставь BRIDGE-UUID, ключи и shortIds. В UFW: 443/tcp ALLOW только с RU_SERVER_IP.",
+  "log": {
+    "loglevel": "warning",
+    "access": "/var/log/xray/access.log",
+    "error": "/var/log/xray/error.log"
+  },
+  "inbounds": [
+    {
+      "listen": "0.0.0.0",
+      "port": 443,
+      "protocol": "vless",
+      "tag": "in-443-tcp",
+      "settings": {
+        "clients": [{ "email": "client-nl", "id": "BRIDGE-UUID" }],
+        "decryption": "none"
+      },
+      "streamSettings": {
+        "network": "xhttp",
+        "security": "reality",
+        "realitySettings": {
+          "target": "REALITY_SNI_NL:443",
+          "serverNames": ["REALITY_SNI_NL"],
+          "privateKey": "<REALITY_PRIVATE_KEY_NL>",
+          "shortIds": ["SHORT_ID_NL"]
+        },
+        "xhttpSettings": { "host": "", "mode": "auto", "path": "/" }
+      }
+    }
+  ],
+  "outbounds": [
+    { "protocol": "freedom", "tag": "direct" },
+    { "protocol": "blackhole", "tag": "blocked" }
+  ],
+  "routing": {
+    "rules": [
+      { "type": "field", "ip": ["geoip:private"], "outboundTag": "blocked" },
+      { "type": "field", "protocol": ["bittorrent"], "outboundTag": "blocked" }
+    ]
+  }
+}
